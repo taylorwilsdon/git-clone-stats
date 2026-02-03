@@ -125,6 +125,10 @@ class StatsRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_repo_history(repo_name, history_type, days)
             else:
                 self._send_json_error("Missing 'repo' parameter", HTTPStatus.BAD_REQUEST)
+        elif path == "/api/chart-data" or path == "/chart-data":
+            days = int(query_params.get('days', [30])[0])
+            repo_filter = query_params.get('repo', [None])[0]
+            self.send_chart_data(days, repo_filter)
         elif path == "/api/export":
             self.send_database_export()
         elif match := re.match(r"/badge/(.+)/total\.svg", path):
@@ -320,6 +324,24 @@ class StatsRequestHandler(http.server.SimpleHTTPRequestHandler):
             })
         except Exception as e:
             logger.error(f"Failed to retrieve history for {repo_name}: {e}")
+            self._send_json_error(f"Database error: {str(e)}")
+
+    def send_chart_data(self, days: int = 30, repo_filter: str = None):
+        """Send chart data for visualization."""
+        try:
+            db_manager = get_database_manager()
+            with db_manager:
+                adapter = get_database_adapter(db_manager)
+                chart_data = adapter.get_chart_data(days, repo_filter)
+
+            self._send_json_response({
+                "success": True,
+                "chart_data": chart_data,
+                "days_requested": days,
+                "repo_filter": repo_filter
+            })
+        except Exception as e:
+            logger.error(f"Failed to retrieve chart data: {e}")
             self._send_json_error(f"Database error: {str(e)}")
 
     def send_database_export(self):

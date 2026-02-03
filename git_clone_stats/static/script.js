@@ -372,7 +372,7 @@ function renderCharts(chartData) {
         
         // Calculate totals for this period
         const totalClones = repoData.clones.reduce((sum, count) => sum + count, 0);
-        const totalUniques = repoData.uniques.reduce((sum, count) => sum + count, 0);
+        const totalUniques = repoData.unique_clones.reduce((sum, count) => sum + count, 0);
         
         // Create chart container
         const chartItem = document.createElement('div');
