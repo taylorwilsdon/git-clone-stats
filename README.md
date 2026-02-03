@@ -320,11 +320,14 @@ Interactive time-series visualization showing:
   **Example Response:**
   ```json
   {
+      "success": true,
       "chart_data": {
           "my-repo": {
               "labels": ["2024-07-01", "2024-07-02", "2024-07-03"],
               "clones": [5, 3, 8],
-              "uniques": [4, 2, 6]
+              "unique_clones": [4, 2, 6],
+              "views": [12, 8, 15],
+              "unique_views": [8, 5, 10]
           }
       },
       "days_requested": 30,

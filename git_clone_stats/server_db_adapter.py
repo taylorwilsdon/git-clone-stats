@@ -11,14 +11,17 @@ from typing import Dict, List, Optional, Tuple
 
 class DatabaseAdapter:
     """Base adapter interface for database operations."""
-    
+
     def get_stats_for_repo(self, repo_name: str) -> dict:
         raise NotImplementedError
-    
+
     def get_all_repos_summary(self) -> List[dict]:
         raise NotImplementedError
-    
+
     def get_repo_history(self, repo_name: str, history_type: str = 'clones', days: int = 30) -> List[dict]:
+        raise NotImplementedError
+
+    def get_chart_data(self, days: int = 30, repo_filter: Optional[str] = None) -> dict:
         raise NotImplementedError
 
 
@@ -170,7 +173,7 @@ class SQLiteAdapter(DatabaseAdapter):
     def get_repo_history(self, repo_name: str, history_type: str = 'clones', days: int = 30) -> List[dict]:
         """Get historical data for a repository."""
         table = 'clone_history' if history_type == 'clones' else 'view_history'
-        
+
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.execute(
@@ -178,7 +181,7 @@ class SQLiteAdapter(DatabaseAdapter):
                 f"WHERE repo = ? ORDER BY timestamp DESC LIMIT ?",
                 (repo_name, days)
             )
-            
+
             results = []
             for row in cursor:
                 results.append({
@@ -186,8 +189,68 @@ class SQLiteAdapter(DatabaseAdapter):
                     "count": row["count"],
                     "uniques": row["uniques"]
                 })
-            
+
             return list(reversed(results))
+
+    def get_chart_data(self, days: int = 30, repo_filter: Optional[str] = None) -> dict:
+        """Get time-series chart data for repositories."""
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+
+            # Build WHERE clause for date filtering
+            where_clauses = []
+            params = []
+
+            if days > 0:
+                where_clauses.append("datetime(ch.timestamp) >= datetime('now', ?)")
+                params.append(f'-{days} days')
+
+            if repo_filter:
+                where_clauses.append("tr.repo_name = ?")
+                params.append(repo_filter)
+
+            where_clause = " AND " + " AND ".join(where_clauses) if where_clauses else ""
+
+            # Query to get all data grouped by repo and date
+            query = f"""
+                SELECT
+                    tr.repo_name,
+                    DATE(ch.timestamp) as date,
+                    COALESCE(SUM(ch.count), 0) as total_clones,
+                    COALESCE(SUM(ch.uniques), 0) as unique_clones,
+                    COALESCE(SUM(vh.count), 0) as total_views,
+                    COALESCE(SUM(vh.uniques), 0) as unique_views
+                FROM tracked_repos tr
+                LEFT JOIN clone_history ch ON tr.repo_name = ch.repo
+                LEFT JOIN view_history vh ON tr.repo_name = vh.repo AND DATE(ch.timestamp) = DATE(vh.timestamp)
+                WHERE tr.is_active = 1{where_clause}
+                GROUP BY tr.repo_name, DATE(ch.timestamp)
+                ORDER BY tr.repo_name, date
+            """
+
+            cursor = conn.execute(query, params)
+
+            # Organize data by repository
+            chart_data = {}
+            for row in cursor:
+                repo_name = row["repo_name"]
+                if repo_name not in chart_data:
+                    chart_data[repo_name] = {
+                        "labels": [],
+                        "clones": [],
+                        "unique_clones": [],
+                        "views": [],
+                        "unique_views": []
+                    }
+
+                if row["date"]:  # Only add if there's a date
+                    chart_data[repo_name]["labels"].append(row["date"])
+                    chart_data[repo_name]["clones"].append(row["total_clones"])
+                    chart_data[repo_name]["unique_clones"].append(row["unique_clones"])
+                    chart_data[repo_name]["views"].append(row["total_views"])
+                    chart_data[repo_name]["unique_views"].append(row["unique_views"])
+
+            return chart_data
 
 
 class FirestoreAdapter(DatabaseAdapter):
@@ -247,7 +310,7 @@ class FirestoreAdapter(DatabaseAdapter):
             history = self.db_manager.get_clone_history(repo_name, days)
         else:
             history = self.db_manager.get_view_history(repo_name, days)
-        
+
         results = []
         for record in history:
             results.append({
@@ -255,8 +318,56 @@ class FirestoreAdapter(DatabaseAdapter):
                 "count": record["count"],
                 "uniques": record["uniques"]
             })
-        
+
         return results
+
+    def get_chart_data(self, days: int = 30, repo_filter: Optional[str] = None) -> dict:
+        """Get time-series chart data for repositories."""
+        from collections import defaultdict
+        from datetime import datetime, timedelta
+
+        # Get list of repos to process
+        repos = self.db_manager.get_tracked_repos()
+        if repo_filter:
+            repos = [r for r in repos if r == repo_filter]
+
+        chart_data = {}
+
+        for repo in repos:
+            # Get clone and view history
+            clone_history = self.db_manager.get_clone_history(repo, days)
+            view_history = self.db_manager.get_view_history(repo, days)
+
+            # Organize by date
+            data_by_date = defaultdict(lambda: {
+                "clones": 0,
+                "unique_clones": 0,
+                "views": 0,
+                "unique_views": 0
+            })
+
+            for record in clone_history:
+                date = record["timestamp"][:10]  # Extract date part (YYYY-MM-DD)
+                data_by_date[date]["clones"] += record["count"]
+                data_by_date[date]["unique_clones"] += record["uniques"]
+
+            for record in view_history:
+                date = record["timestamp"][:10]  # Extract date part (YYYY-MM-DD)
+                data_by_date[date]["views"] += record["count"]
+                data_by_date[date]["unique_views"] += record["uniques"]
+
+            # Sort by date and format for chart
+            sorted_dates = sorted(data_by_date.keys())
+
+            chart_data[repo] = {
+                "labels": sorted_dates,
+                "clones": [data_by_date[date]["clones"] for date in sorted_dates],
+                "unique_clones": [data_by_date[date]["unique_clones"] for date in sorted_dates],
+                "views": [data_by_date[date]["views"] for date in sorted_dates],
+                "unique_views": [data_by_date[date]["unique_views"] for date in sorted_dates]
+            }
+
+        return chart_data
 
 
 def get_database_adapter(db_manager) -> DatabaseAdapter:
