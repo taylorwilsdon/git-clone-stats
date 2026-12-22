@@ -1,0 +1,90 @@
+name: Scheduled GitHub Traffic Sync
+
+on:
+  schedule:
+    # Runs twice daily (06:00 and 18:00 UTC) so GitHub's 14-day traffic window is never missed
+    - cron: '0 6,18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required secrets
+        id: check_secrets
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_GITHUB_TOKEN }}
+          STATS_USER: ${{ vars.STATS_GITHUB_USERNAME }}
+        run: |
+          if [ -z "$STATS_TOKEN" ] || [ -z "$STATS_USER" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping sync: set STATS_GITHUB_TOKEN secret and STATS_GITHUB_USERNAME variable to enable."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Checkout stats-data branch (if it exists)
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          mkdir -p .stats-data
+          if git ls-remote --exit-code --heads origin stats-data >/dev/null 2>&1; then
+            git fetch origin stats-data --depth=1
+            git checkout origin/stats-data -- github_stats.db || true
+            mv github_stats.db .stats-data/github_stats.db || true
+          fi
+
+      - name: Set up Python
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install git-clone-stats
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: pip install .
+
+      - name: Seed tracked repositories (optional)
+        if: steps.check_secrets.outputs.configured == 'true' && vars.STATS_REPOS != ''
+        env:
+          STATS_REPOS: ${{ vars.STATS_REPOS }}
+        run: |
+          for repo in ${STATS_REPOS//,/ }; do
+            git-clone-stats repos add "$repo" --db .stats-data/github_stats.db
+          done
+
+      - name: Sync GitHub traffic statistics
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.STATS_GITHUB_TOKEN }}
+          GITHUB_USERNAME: ${{ vars.STATS_GITHUB_USERNAME }}
+          GITHUB_ORG: ${{ vars.STATS_GITHUB_ORG }}
+        run: |
+          git-clone-stats sync --db .stats-data/github_stats.db
+          git-clone-stats export --db .stats-data/github_stats.db -o .stats-data/stats_export.json
+          git-clone-stats status --db .stats-data/github_stats.db
+
+      - name: Commit updated stats to stats-data branch
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin stats-data >/dev/null 2>&1; then
+            git checkout -B stats-data origin/stats-data
+          else
+            git checkout --orphan stats-data
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp .stats-data/github_stats.db github_stats.db
+          cp .stats-data/stats_export.json stats_export.json
+          git add -f github_stats.db stats_export.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync GitHub traffic stats ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push origin stats-data
+          fi

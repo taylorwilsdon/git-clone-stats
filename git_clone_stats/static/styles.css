@@ -1536,3 +1536,127 @@ html {
     color: var(--text-secondary);
     line-height: 1.5;
 }
+
+
+/* Staleness Banner */
+.staleness-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.25rem;
+    margin-bottom: 1.5rem;
+    background: rgba(217, 119, 6, 0.12);
+    border: 1px solid var(--warning);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+}
+
+.staleness-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.staleness-banner-content i {
+    color: var(--warning);
+    font-size: 1rem;
+}
+
+/* Repo Card Meta & Actions */
+.repo-meta-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.repo-forks {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.repo-forks i {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.date-value.sync-stale {
+    color: var(--warning);
+}
+
+.date-value.sync-error {
+    color: var(--error);
+}
+
+.card-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn-secondary {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+    border-color: var(--accent);
+}
+
+/* Chart Legend Dots for Views */
+.chart-stat-dot.views {
+    background: #8b5cf6;
+}
+
+.chart-stat-dot.unique-views {
+    background: #f59e0b;
+}
+
+/* Traffic Sources Modal */
+.sources-section {
+    margin-bottom: 1.5rem;
+}
+
+.sources-section h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+}
+
+.snapshot-date {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.sources-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.sources-table th,
+.sources-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.sources-table th.num,
+.sources-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.sources-table code {
+    font-size: 0.8rem;
+    word-break: break-all;
+}

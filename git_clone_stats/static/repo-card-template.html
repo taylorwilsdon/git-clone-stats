@@ -3,9 +3,15 @@
         <i class="fab fa-github"></i>
     </div>
     <h3 class="repo-name">{{repo.name}}</h3>
-    <div class="repo-stars">
-        <i class="fas fa-star"></i>
-        <span class="star-count">{{repo.star_count}}</span>
+    <div class="repo-meta-badges">
+        <div class="repo-stars" title="Stars">
+            <i class="fas fa-star"></i>
+            <span class="star-count">{{repo.star_count}}</span>
+        </div>
+        <div class="repo-forks" title="Forks">
+            <i class="fas fa-code-branch"></i>
+            <span class="fork-count">{{repo.forks_count}}</span>
+        </div>
     </div>
 </div>
 
@@ -35,7 +41,7 @@
     </div>
     <div class="date-item">
         <div class="date-label">Last Sync</div>
-        <div class="date-value">{{repo.last_sync_formatted}}</div>
+        <div class="date-value {{repo.sync_status_class}}" title="{{repo.sync_status_title}}">{{repo.last_sync_formatted}}</div>
     </div>
 </div>
 
@@ -46,8 +52,14 @@
     <div class="badge-preview">
         <img src="{{badgeUrl}}" alt="Clone badge for {{repo.name}}" />
     </div>
-    <button class="btn btn-primary copy-btn" onclick="copyToClipboard('{{markdownCode}}', this)">
-        <i class="fas fa-copy"></i>
-        Copy Markdown
-    </button>
+    <div class="card-actions">
+        <button class="btn btn-primary btn-sm copy-btn" data-copy-markdown="{{markdownCode}}">
+            <i class="fas fa-copy"></i>
+            <span>Copy Markdown</span>
+        </button>
+        <button class="btn btn-secondary btn-sm sources-btn" data-sources-repo="{{repo.raw_name}}">
+            <i class="fas fa-compass"></i>
+            <span>Insights</span>
+        </button>
+    </div>
 </div>

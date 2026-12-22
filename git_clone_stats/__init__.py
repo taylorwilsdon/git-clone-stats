@@ -1,21 +1,33 @@
 """
 GitHub Repository Clone Statistics Tracker
 
-A modern Python application for tracking and storing GitHub repository clone statistics.
-This tool fetches clone data from the GitHub API and maintains historical records in a SQLite database.
+Tracks and stores GitHub repository traffic statistics (clones, views, stars,
+forks, referrers, and popular paths) in a SQLite or Firestore database.
 """
 
-__version__ = "1.0.0"
-__author__ = "Taylor Wilsdon"
-__email__ = "taylor@example.com"
+from importlib.metadata import PackageNotFoundError, version
 
-from .app import GitHubStatsTracker, DatabaseManager, CloneRecord, run_sync
+try:
+    __version__ = version("git-clone-stats")
+except PackageNotFoundError:
+    __version__ = "1.1.0"
+
+__author__ = "Taylor Wilsdon"
+
+from .app import DatabaseManager, GitHubStatsTracker, run_sync, run_sync_detailed
 from .db_factory import get_database_manager
+from .models import CloneRecord, PopularPathRecord, ReferrerRecord, RepoSyncResult, ViewRecord
 
 __all__ = [
+    "__version__",
     "GitHubStatsTracker",
     "DatabaseManager",
     "CloneRecord",
+    "ViewRecord",
+    "ReferrerRecord",
+    "PopularPathRecord",
+    "RepoSyncResult",
     "run_sync",
+    "run_sync_detailed",
     "get_database_manager",
 ]

@@ -32,15 +32,27 @@ classifiers = [
 ]
 dependencies = [
     "requests>=2.25.0",
+    "python-dotenv>=1.0.0",
 ]
 
 [project.optional-dependencies]
+oauth = [
+    "cryptography>=41.0.0",
+]
+firestore = [
+    "google-cloud-firestore>=2.11.0",
+]
+all = [
+    "cryptography>=41.0.0",
+    "google-cloud-firestore>=2.11.0",
+]
 dev = [
     "pytest>=6.0",
     "black>=22.0",
     "isort>=5.0",
     "flake8>=4.0",
     "mypy>=0.900",
+    "cryptography>=41.0.0",
 ]
 
 [project.urls]

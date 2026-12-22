@@ -121,6 +121,17 @@
     </header>
 
     <main class="container">
+        <div id="staleness-banner" class="staleness-banner" style="display: none;">
+            <div class="staleness-banner-content">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="staleness-message"></span>
+            </div>
+            <button id="banner-sync-btn" class="btn btn-primary btn-sm">
+                <i class="fas fa-sync-alt"></i>
+                <span>Sync Now</span>
+            </button>
+        </div>
+
         <div class="controls">
             <div class="view-toggle">
                 <button id="card-view-btn" class="view-btn active">
@@ -147,6 +158,8 @@
                     <option value="views-asc">Least Views</option>
                     <option value="unique-views-desc">Most Unique Views</option>
                     <option value="unique-views-asc">Least Unique Views</option>
+                    <option value="stars-desc">Most Stars</option>
+                    <option value="forks-desc">Most Forks</option>
                 </select>
             </div>
             <button id="sync-button" class="btn btn-primary sync-btn">
@@ -263,6 +276,24 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Traffic Sources Modal (Referrers & Popular Paths) -->
+    <div id="sources-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="sources-modal-title">Traffic Insights</h2>
+                <button class="modal-close" id="sources-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="sources-modal-body">
+                <div class="loading-repos">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Loading traffic insights...
                 </div>
             </div>
         </div>

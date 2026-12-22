@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+
+# Local app state, secrets, and OS clutter
+app.yaml
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+diffout.txt

@@ -23,8 +23,9 @@ The tool fetches clone data and view/traffic statistics from the GitHub API and 
 
 ## Features
 
-- **Complete GitHub Analytics**: Fetches repository clone statistics, view/traffic data (total views and unique viewers), and star counts from the GitHub API
-- **Historical Data Storage**: Maintains unlimited historical records in SQLite (local) or Firestore (cloud) databases with robust querying capabilities
+- **Complete GitHub Analytics**: Fetches repository clone statistics, view/traffic data (total views and unique viewers), star & fork counts, top referrers, and popular paths from the GitHub API
+- **Headless Scheduled Tracking**: Built-in `git-clone-stats schedule install` (macOS `launchd` / Linux `systemd` & `cron`) plus an optional GitHub Actions workflow so you never need an always-on server to avoid losing GitHub's 14-day window
+- **Historical Data Storage**: Maintains unlimited historical records in SQLite (WAL mode, local) or Firestore (cloud) databases with robust querying capabilities
 - **Smart Data Management**: Avoids duplicate entries by only recording new data points
 - **Web Dashboard**: Modern, responsive UI with automatic background synchronization and dark/light theme support
 - **Interactive Visualizations**: Time-series charts with customizable date ranges and repository filtering
@@ -97,10 +98,23 @@ The Docker image includes:
 
 ## Configuration
 
-Set up your GitHub Personal Access Token and Username. This requires a GitHub Personal Access Token with the `repo` scope to access repository traffic data.
+### Option 1: GitHub OAuth via `gh` CLI Keyring (Recommended, Zero Plaintext Tokens)
 
-1. Create a token in your [GitHub Developer settings](https://github.com/settings/tokens)
-2. Set the required environment variables:
+If you use the GitHub CLI (`gh`), `git-clone-stats` automatically uses your OAuth token stored in the OS keyring — no PAT in `.env` required:
+
+```bash
+# Authenticate via browser OAuth (or reuse your existing `gh` login)
+git-clone-stats auth login
+
+# Verify active credentials & scopes
+git-clone-stats auth status
+```
+
+*(If `.env` has a stale `GITHUB_TOKEN`, delete that line or set `GITHUB_TOKEN=gh` to delegate to the `gh` OAuth keyring.)*
+
+### Option 2: Personal Access Token
+
+Alternatively, create a token in your [GitHub Developer settings](https://github.com/settings/tokens) with `repo` scope and set:
 
 ```bash
 export GITHUB_TOKEN='your_github_personal_access_token'
@@ -165,9 +179,43 @@ The application provides a modern CLI with subcommands:
 git-clone-stats --help
 ```
 
+#### Headless background tracking (no always-on server required)
+
+Install a minimal OS-level scheduled job (macOS `launchd` or Linux `systemd --user`) that runs twice daily at 09:00 and 21:00 and catches up automatically after sleep:
+
+```bash
+# Install twice-daily background sync (auto-discovers ./.env or ~/.config/git-clone-stats/.env)
+git-clone-stats schedule install
+
+# Or customize times / interval
+git-clone-stats schedule install --at 08:30 --at 20:30
+git-clone-stats schedule install --interval 12h
+
+# Inspect schedule status, logs, or remove it
+git-clone-stats schedule status
+git-clone-stats schedule logs
+git-clone-stats schedule uninstall
+```
+
+#### Manage repositories and inspect stats from the terminal
+
+```bash
+git-clone-stats repos list
+git-clone-stats repos add my-repo
+git-clone-stats repos add my-org-repo --org
+git-clone-stats repos remove my-repo
+
+# Compact terminal summary with 14-day trends & staleness warnings
+git-clone-stats status
+
+# Export / import backups from the CLI
+git-clone-stats export -o backup.json
+git-clone-stats import backup.json
+```
+
 #### Sync clone data
 
-To fetch the latest clone statistics from GitHub and update the database:
+To fetch the latest clone statistics from GitHub and update the database (supports `--db`, `--env-file`, `--json`, `--quiet`):
 
 ```bash
 git-clone-stats sync
@@ -175,11 +223,19 @@ git-clone-stats sync
 
 #### Start web server
 
-To start the web dashboard server:
+To start the web dashboard server (pass `--no-sync` if you already use `schedule install`):
 
 ```bash
 git-clone-stats server --port 8000
 ```
+
+#### Optional: Off-machine GitHub Actions sync
+
+A ready-to-use workflow is included in [.github/workflows/sync.yml](.github/workflows/sync.yml). To enable it on your fork/repo, configure:
+- Repository secret `STATS_GITHUB_TOKEN` (PAT with `repo` scope)
+- Repository variable `STATS_GITHUB_USERNAME` (and optional `STATS_GITHUB_ORG` / comma-separated `STATS_REPOS`)
+
+It runs twice daily and stores `github_stats.db` and `stats_export.json` on a dedicated `stats-data` branch.
 
 ### Retrieving Stored Data
 
@@ -286,58 +342,23 @@ Interactive time-series visualization showing:
 
 - **`GET /api/stats`**
 
-  Returns a JSON array of all clone statistics from the database.
-
-  **Example Response:**
-  ```json
-  [
-      {
-          "repo": "google_workspace_mcp",
-          "timestamp": "2024-07-05T00:00:00Z",
-          "count": 1,
-          "uniques": 1
-      },
-      {
-          "repo": "google_workspace_mcp",
-          "timestamp": "2024-07-06T00:00:00Z",
-          "count": 1,
-          "uniques": 1
-      }
-  ]
-  ```
+  Returns summary statistics (all-time & 14-day clones/views, stars, forks, sync health/staleness) for all actively tracked repositories.
 
 - **`GET /api/chart-data?days=<number>&repo=<repo-name>`**
 
-  Returns time-series data formatted for chart visualization.
+  Returns aligned time-series data (`labels`, `clones`, `unique_clones`, `views`, `unique_views`) for chart visualization. Pass `days=0` for all-time history.
 
-  **Query Parameters:**
-  - `days` (optional): Number of days to include (7, 30, 90, or 0 for all time). Default: 30
-  - `repo` (optional): Filter by specific repository name
+- **`GET /api/repo/sources?repo=<repo-name>`**
 
-  **Example:**
-  `http://localhost:8000/api/chart-data?days=30&repo=my-repo`
+  Returns the latest captured 14-day snapshot of top referrers and popular paths for a repository.
 
-  **Example Response:**
-  ```json
-  {
-      "chart_data": {
-          "my-repo": {
-              "labels": ["2024-07-01", "2024-07-02", "2024-07-03"],
-              "clones": [5, 3, 8],
-              "uniques": [4, 2, 6]
-          }
-      },
-      "days_requested": 30,
-      "repo_filter": "my-repo"
-  }
-  ```
+- **`GET /badge/<repo-name>/total.svg`** (and **`GET /api/badge/<repo-name>`**)
 
-- **`GET /api/badge/<repo-name>`**
+  Returns an SVG badge displaying the total clone count for the specified repository.
 
-  Returns a shields.io-style SVG badge displaying the total clone count for the specified repository.
+- **`GET /health`**
 
-  **Example:**
-  `http://localhost:8000/api/badge/reclaimed` returns an SVG badge showing the clone count
+  Lightweight health-check endpoint (`{"status": "ok"}`).
 
 ## Deployment Options
 
