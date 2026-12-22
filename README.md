@@ -12,7 +12,7 @@ git-stats is the missing piece of GitHub analytics - even if you pay, they will 
 
 But I digress. This repo is an agressively simple Python application for tracking and storing GitHub repository clone statistics. It has an extremely minimal HTML & JS frontend that requires no building, compiling or transpiling. 
 
-The tool fetches clone data and view/traffic statistics from the GitHub API and maintains historical records in a SQLite or Firestore database. It runs as an always on service and periodically fetches clone stats (total and unique) plus view data and displays them in an easy to use dashboard with shields.io badges available for use.
+The tool fetches clone data, view/traffic statistics, stars, forks, top referrers, and popular paths from the GitHub API and maintains historical records in a SQLite or Firestore database. You can run it **headlessly on a native OS schedule** (macOS `launchd`, Linux `systemd`/`cron`, or GitHub Actions) with zero always-on server, and spin up the lightweight dashboard whenever you want charts, traffic insights, or embeddable badges.
 
 
 <div align="center">
@@ -23,27 +23,34 @@ The tool fetches clone data and view/traffic statistics from the GitHub API and 
 
 ## Features
 
-- **Complete GitHub Analytics**: Fetches repository clone statistics, view/traffic data (total views and unique viewers), star & fork counts, top referrers, and popular paths from the GitHub API
-- **Headless Scheduled Tracking**: Built-in `git-clone-stats schedule install` (macOS `launchd` / Linux `systemd` & `cron`) plus an optional GitHub Actions workflow so you never need an always-on server to avoid losing GitHub's 14-day window
-- **Historical Data Storage**: Maintains unlimited historical records in SQLite (WAL mode, local) or Firestore (cloud) databases with robust querying capabilities
-- **Smart Data Management**: Avoids duplicate entries by only recording new data points
-- **Web Dashboard**: Modern, responsive UI with automatic background synchronization and dark/light theme support
-- **Interactive Visualizations**: Time-series charts with customizable date ranges and repository filtering
-- **Shields.io Badge Integration**: Generates embeddable badges for README files and documentation
-- **Cloud-Ready Deployment**: One-command deployment to Google App Engine with auto-scaling and Firestore database support
-- **Repository Management**: Add/remove tracked repositories through the web interface
-- **Data Export/Import**: Backup and migration functionality for database portability
-- **Flexible Sync Intervals**: Configurable automatic synchronization (daily, weekly, biweekly)
-- **Modern CLI Interface**: Subcommands for sync and server operations with comprehensive help
-- **PyPI-Ready Packaging**: Modern Python tooling support with uv compatibility for fast installation
+- **Complete GitHub Analytics**: Fetches repository clone statistics, view/traffic data (total views and unique viewers), star & fork counts, top referrers, and popular paths before GitHub drops them after 14 days
+- **Zero-PAT GitHub OAuth via `gh` CLI Keyring**: Automatically delegates authentication to your existing GitHub CLI (`gh`) OS keyring session — no plaintext PATs in `.env` required (with PAT and multi-user web OAuth also supported)
+- **Headless Scheduled Tracking**: Built-in `git-clone-stats schedule install` (macOS `launchd` with wake catch-up, Linux `systemd --user` / `cron`) plus an optional GitHub Actions workflow so you never need an always-on server
+- **Historical Data Storage**: Maintains unlimited historical records in SQLite (WAL mode, local) or Firestore (cloud) databases with safe schema migrations
+- **Smart Data Management**: Upserts retroactive 14-day updates cleanly without duplicating rows, and isolates per-repo sync errors with staleness alerts
+- **Web Dashboard**: Threaded zero-build UI with dark/light theme, staleness warnings, Traffic Insights modal (referrers & popular paths), and interactive multi-metric charts
+- **Shields.io-Style Badges**: Embeddable SVG clone badges for READMEs with proper personal/org URL resolution
+- **Full Terminal CLI**: Manage tracked repos (`repos`), check stats & sync health (`status`), manage schedules (`schedule`), authenticate (`auth`), and back up/restore (`export`/`import`) without opening a browser
+- **Cloud-Ready Deployment**: Docker support and Google App Engine deployment with Firestore and multi-user GitHub OAuth
+- **PyPI-Ready Packaging**: Modern Python tooling with `uv` compatibility and optional `[oauth]` / `[firestore]` extras
 
-### Quickstart with uv
-
-Run directly without installation:
+### Quickstart
 
 ```bash
-uv run git-clone-stats sync
-uv run git-clone-stats server
+# 1. Authenticate via GitHub CLI OAuth (stores token in OS keyring, no PAT needed)
+git-clone-stats auth login
+
+# 2. Add repositories to track
+git-clone-stats repos add my-repo
+
+# 3. Run a one-time sync and view stats in the terminal
+git-clone-stats sync && git-clone-stats status
+
+# 4. Install twice-daily headless background syncing (no server required)
+git-clone-stats schedule install
+
+# 5. (Optional) Open the web dashboard whenever you want charts & insights
+git-clone-stats server --no-sync
 ```
 
 ## Installation
@@ -52,6 +59,11 @@ uv run git-clone-stats server
 
 ```bash
 pip install git-clone-stats
+
+# Optional extras for multi-user web OAuth or Google Cloud Firestore:
+pip install "git-clone-stats[oauth]"
+pip install "git-clone-stats[firestore]"
+pip install "git-clone-stats[all]"
 ```
 
 ### With uv (fastest)
@@ -100,26 +112,39 @@ The Docker image includes:
 
 ### Option 1: GitHub OAuth via `gh` CLI Keyring (Recommended, Zero Plaintext Tokens)
 
-If you use the GitHub CLI (`gh`), `git-clone-stats` automatically uses your OAuth token stored in the OS keyring — no PAT in `.env` required:
+If you use the GitHub CLI (`gh`), `git-clone-stats` delegates authentication directly to `gh`'s OS keyring session — no plaintext PATs in `.env` and no custom OAuth app to maintain:
 
 ```bash
 # Authenticate via browser OAuth (or reuse your existing `gh` login)
 git-clone-stats auth login
 
-# Verify active credentials & scopes
+# Verify active credentials, source (`gh-cli`), and token scopes
 git-clone-stats auth status
 ```
 
-*(If `.env` has a stale `GITHUB_TOKEN`, delete that line or set `GITHUB_TOKEN=gh` to delegate to the `gh` OAuth keyring.)*
+How credential resolution works:
+- If `GITHUB_TOKEN` is **unset** or set to `gh` (or `keyring` / `auto`), `git-clone-stats` fetches the active OAuth token from `gh auth token` (including inside macOS `launchd` background runs).
+- If `GITHUB_USERNAME` is unset, it is automatically resolved from `gh auth status`.
+- Whenever you refresh or rotate your `gh` login, scheduled background syncs pick up the new token automatically without editing `.env` or reinstalling the schedule.
 
 ### Option 2: Personal Access Token
 
-Alternatively, create a token in your [GitHub Developer settings](https://github.com/settings/tokens) with `repo` scope and set:
+Alternatively, create a token in your [GitHub Developer settings](https://github.com/settings/tokens) with `repo` scope and set it in your environment or `.env` (auto-discovered from `./.env` or `~/.config/git-clone-stats/.env`):
 
 ```bash
 export GITHUB_TOKEN='your_github_personal_access_token'
 export GITHUB_USERNAME='your_github_username'
 export GITHUB_ORG='your_organization_name'  # Optional: for tracking organization repositories
+```
+
+### Option 3: Multi-User Web OAuth (Hosted Dashboard)
+
+For multi-user deployments, install `git-clone-stats[oauth]` and configure a GitHub OAuth App:
+
+```bash
+export GITHUB_CLIENT_ID='your_oauth_app_client_id'
+export GITHUB_CLIENT_SECRET='your_oauth_app_client_secret'
+export SESSION_SECRET='your_secure_session_secret_key'
 ```
 
 ### Organization Repository Support
@@ -191,9 +216,10 @@ git-clone-stats schedule install
 git-clone-stats schedule install --at 08:30 --at 20:30
 git-clone-stats schedule install --interval 12h
 
-# Inspect schedule status, logs, or remove it
+# Inspect schedule status, logs, run immediately, or remove it
 git-clone-stats schedule status
 git-clone-stats schedule logs
+git-clone-stats schedule run-now
 git-clone-stats schedule uninstall
 ```
 
@@ -268,7 +294,13 @@ SELECT SUM(count) FROM clone_history WHERE repo = 'reclaimed';
 SELECT SUM(uniques) FROM clone_history WHERE repo = 'reclaimed';
 ```
 
-**6. View all data, ordered by repository and date:**
+**6. View top referrers and popular paths snapshots:**
+```sql
+SELECT * FROM referrer_snapshots WHERE repo = 'reclaimed' ORDER BY snapshot_date DESC, count DESC;
+SELECT * FROM popular_path_snapshots WHERE repo = 'reclaimed' ORDER BY snapshot_date DESC, count DESC;
+```
+
+**7. View all traffic history ordered by repository and date:**
 ```sql
 SELECT * FROM clone_history ORDER BY repo, timestamp;
 SELECT * FROM view_history ORDER BY repo, timestamp;
@@ -287,19 +319,16 @@ git-clone-stats server --port 8000
 
 The server will be available at `http://localhost:8000`.
 
-### Automatic Background Sync
+### Automatic Background Sync (Server Mode)
 
-By default, the server will automatically sync with GitHub every 24 hours. You can configure the sync interval by setting the `SYNC_INTERVAL` environment variable before running the server.
+If you prefer keeping the web server running instead of using `git-clone-stats schedule install`, the server automatically syncs every 24 hours by default. Configure the interval via `SYNC_INTERVAL` or `--sync-interval` (supports `hourly`, `daily`, `weekly`, `biweekly`, `<N>m`, `<N>h`, `<N>d`, or seconds), or disable it with `--no-sync`:
 
-Supported values are:
-- `daily` (default)
-- `weekly`
-- `biweekly`
-
-**Example:**
 ```bash
-export SYNC_INTERVAL='weekly'
+export SYNC_INTERVAL='12h'
 git-clone-stats server
+
+# Or let `launchd`/`systemd` handle syncing and run the dashboard read-only on demand:
+git-clone-stats server --no-sync
 ```
 
 ### User Interface
@@ -312,19 +341,19 @@ Navigate to `http://localhost:8000` in your web browser to access the user inter
 
 #### Card View (Default)
 Displays a card for each repository with:
-- The repository name and star count
-- Total clone and unique cloner counts
-- Collection date range (first/last sync)
-- A shields.io badge preview
-- A button to copy the badge's Markdown code
+- Repository name, star count, and fork count
+- All-time clones, unique cloners, total views, and unique visitors
+- Collection date range (first collected / last sync with staleness & error indicators)
+- Embeddable SVG badge preview and one-click Markdown copy (personal & org URL aware)
+- **Insights** button opening a modal with captured 14-day snapshots of **Top Referrers** and **Popular Paths**
 
 #### Chart View
 Interactive time-series visualization showing:
-- **Line charts** for each repository displaying clone trends over time
-- **Dual metrics**: Both total clones (blue) and unique clones (green) on the same chart
-- **Time period filters**: View data for the last 7 days, 30 days, 3 months, or all time
+- **Line charts** for each repository displaying traffic trends over time
+- **Four metrics**: Total clones, unique clones, total views, and unique views aligned by date
+- **Time period filters**: View data for the last 7 days, 30 days, 3 months, or all time (`days=0`)
 - **Repository filtering**: Focus on specific repositories or view all
-- **Responsive design**: Charts adapt to screen size and respect dark/light themes
+- **Responsive design**: Charts adapt to screen size and update live with dark/light theme toggles
 - **Interactive tooltips**: Hover over data points for detailed daily statistics
 
 <div align="center">
@@ -332,11 +361,12 @@ Interactive time-series visualization showing:
 </div>
 
 #### Additional Features
+- **Staleness & sync error banner** warning if any repo hasn't synced in over 7 days or hit an error
 - **Dark/Light theme toggle** in the top-right corner
-- **Search and sorting** functionality for repositories (card view)
+- **Search and sorting** (by name, clones, uniques, views, stars, or forks)
 - **Repository management** modal for adding/removing tracked repositories
-- **Data export/import** functionality for backup and migration
-- **"Sync with GitHub"** button that triggers a fresh data pull from the GitHub API
+- **Data export/import** functionality for full JSON backup and restore (preserving `owner_type`, forks, referrers, and popular paths)
+- **"Sync Data"** button triggering an on-demand GitHub pull
 
 ### API Endpoints
 
@@ -393,6 +423,14 @@ Deploy to Google Cloud App Engine in minutes. See the complete deployment guide:
 ```bash
 pip install build
 python -m build
+```
+
+### Running tests
+
+```bash
+python -m unittest discover -s tests -v
+# or with pytest:
+pytest
 ```
 
 ### Installing in development mode
