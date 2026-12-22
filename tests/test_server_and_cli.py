@@ -128,6 +128,11 @@ class TestServerEndpoints(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["status"], "ok")
 
+        status, headers, fav = self._request("GET", "/favicon.ico")
+        self.assertEqual(status, 200)
+        self.assertIn("image/svg+xml", headers.get("Content-Type", ""))
+        self.assertIn("<svg", fav)
+
         status, _, body = self._request("GET", "/api/stats")
         self.assertEqual(status, 200)
         stats = json.loads(body)

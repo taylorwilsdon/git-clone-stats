@@ -137,9 +137,13 @@ class StatsRequestHandler(http.server.SimpleHTTPRequestHandler):
         )
 
     def send_favicon(self) -> None:
-        favicon_path = Path(__file__).parent.parent / "favicon.svg"
+        candidates = (
+            Path(__file__).parent / "static" / "favicon.svg",
+            Path(__file__).parent.parent / "favicon.svg",
+        )
+        favicon_path = next((p for p in candidates if p.exists()), None)
         try:
-            if favicon_path.exists():
+            if favicon_path is not None:
                 svg_bytes = favicon_path.read_bytes()
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "image/svg+xml")
