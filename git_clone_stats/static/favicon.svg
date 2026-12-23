@@ -1,4 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fa591b">
-  <path d="m16 1 15 8-15 8L1 9zM1 13l15 8 15-8v5l-15 8-15-8z"/>
-  <path d="m1 21 15 8 15-8v4L16 33 1 25z" transform="translate(0 -1)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <style>
+    .off{fill:#d5dbe2}.on{fill:#20262d}.peak{fill:#fa5b14}
+    @media (prefers-color-scheme:dark){
+      .off{fill:#424c58}.on{fill:#e6edf3}.peak{fill:#ff702e}
+    }
+  </style>
+  <g class="off">
+    <rect x="0" y="0" width="3" height="3" rx=".58"/>
+    <rect x="4" y="0" width="3" height="3" rx=".58"/>
+    <rect x="8" y="0" width="3" height="3" rx=".58"/>
+    <rect x="0" y="4" width="3" height="3" rx=".58"/>
+    <rect x="8" y="4" width="3" height="3" rx=".58"/>
+  </g>
+  <g class="on">
+    <rect x="12" y="4" width="3" height="3" rx=".58"/>
+    <rect x="4" y="8" width="3" height="3" rx=".58"/>
+    <rect x="12" y="8" width="3" height="3" rx=".58"/>
+    <rect x="0" y="12" width="3" height="3" rx=".58"/>
+    <rect x="4" y="12" width="3" height="3" rx=".58"/>
+    <rect x="8" y="12" width="3" height="3" rx=".58"/>
+    <rect x="12" y="12" width="3" height="3" rx=".58"/>
+  </g>
+  <g class="peak">
+    <rect x="12" y="0" width="3" height="3" rx=".58"/>
+    <rect x="4" y="4" width="3" height="3" rx=".58"/>
+    <rect x="0" y="8" width="3" height="3" rx=".58"/>
+    <rect x="8" y="8" width="3" height="3" rx=".58"/>
+  </g>
 </svg>

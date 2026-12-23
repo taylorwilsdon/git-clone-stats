@@ -1,6 +1,6 @@
 <div align="center">
 
-# git-stats - GitHub Repo Clone Stats & Analytics <img src="https://github.com/user-attachments/assets/dd25bc31-87e2-43ea-88de-e3de2222d066" width="80" align="right" />
+# git-stats - GitHub Repo Clone Stats & Analytics <img src="https://raw.githubusercontent.com/taylorwilsdon/git-clone-stats/main/favicon.svg" width="80" align="right" />
 
 [![PyPI](https://img.shields.io/pypi/v/git-clone-stats)](https://pypi.org/project/git-clone-stats/)
 [![Python versions](https://img.shields.io/pypi/pyversions/git-clone-stats)](https://pypi.org/project/git-clone-stats/)
