@@ -1,16 +1,16 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
 name = "git-clone-stats"
-version = "1.1.0"
+dynamic = ["version"]
 description = "GitHub repository clone statistics tracker with web dashboard"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.8"
 authors = [
-    { name = "Taylor Wilsdon", email = "taylor@example.com" },
+    { name = "Taylor Wilsdon", email = "taylor@taylorwilsdon.com" },
 ]
 keywords = ["github", "statistics", "analytics", "clone-tracking", "dashboard"]
 classifiers = [
@@ -66,6 +66,11 @@ git-clone-stats = "git_clone_stats.cli:main"
 
 [project.entry-points."uv.tools"]
 git-clone-stats = "git_clone_stats.cli:main"
+
+# The version comes from the git tag of the GitHub release (v1.2.3 -> 1.2.3).
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "0.0.0"
 
 [tool.hatch.build.targets.wheel]
 packages = ["git_clone_stats"]

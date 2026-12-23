@@ -54,7 +54,6 @@ docs/
 app.yaml
 
 # Development
-scripts/
 tests/
 landing-site/
 diffout.txt

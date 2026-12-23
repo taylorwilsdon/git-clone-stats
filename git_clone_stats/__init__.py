@@ -10,7 +10,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("git-clone-stats")
 except PackageNotFoundError:
-    __version__ = "1.1.0"
+    __version__ = "0.0.0"
 
 __author__ = "Taylor Wilsdon"
 

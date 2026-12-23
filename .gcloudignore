@@ -21,7 +21,6 @@ __pycache__/
 # Development and build files
 landing-site/
 dist/
-scripts/
 .DS_Store
 claude.md
 gcloud_deploy.md

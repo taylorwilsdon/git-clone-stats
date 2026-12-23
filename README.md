@@ -421,6 +421,16 @@ pip install -e ".[dev]"
 
 This installs the package in development mode with additional tools for linting, formatting, and testing.
 
+### Releasing
+
+Publish a GitHub release with a new `vX.Y.Z` tag:
+
+```bash
+gh release create v1.2.3 --target main --title v1.2.3 --generate-notes
+```
+
+The package version is derived from the tag, so there is no version to bump. Publishing the release runs the tests, builds the package, and uploads it to PyPI.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.
