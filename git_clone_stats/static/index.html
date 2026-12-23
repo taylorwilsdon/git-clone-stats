@@ -1,305 +1,121 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GitHub Clone Analytics</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Git Clone Stats</title>
+    <link rel="icon" href="favicon.svg">
+    <link rel="preload" as="font" href="geist.woff2" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'</script>
+    <script type="module" src="script.js"></script>
 </head>
 <body>
-    <div class="theme-toggle">
-        <button id="theme-toggle" aria-label="Toggle theme">
-            <i class="fas fa-moon"></i>
-        </button>
-    </div>
-
-    <!-- Authentication UI -->
-    <div id="auth-container" class="auth-container">
-        <div id="login-section" class="auth-section" style="display: none;">
-            <button id="login-btn" class="btn btn-primary login-btn">
-                <i class="fab fa-github"></i>
-                <span>Login with GitHub</span>
-            </button>
-        </div>
-        <div id="user-section" class="auth-section" style="display: none;">
-            <div class="user-info">
-                <img id="user-avatar" class="user-avatar" src="" alt="User Avatar" style="display: none;">
-                <span id="user-name" class="user-name"></span>
-                <button id="logout-btn" class="btn btn-secondary logout-btn">
-                    <i class="fas fa-sign-out-alt"></i>
-                    <span>Logout</span>
-                </button>
+    <header>
+        <div class="wrap toolbar">
+            <div class="brand"><img src="favicon.svg" alt="" width="31" height="31">Git Clone Stats</div>
+            <div class="account" hidden>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#github"/></svg><img id="user-avatar" alt="" hidden>
+                <span id="user-name"></span>
+                <button id="logout-btn" title="Sign out" aria-label="Sign out" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#logout"/></svg></button>
             </div>
-        </div>
-        <div id="legacy-section" class="auth-section" style="display: none;">
-            <div class="legacy-auth-info">
-                <i class="fas fa-key"></i>
-                <span>Legacy Mode</span>
-            </div>
-        </div>
-    </div>
-
-    <header class="hero">
-        <div class="hero-content">
-            <div class="hero-badge">
-                <span class="badge-text">GitHub Analytics Dashboard</span>
-            </div>
-            <h1 class="hero-title">Clone Analytics</h1>
-            <p class="hero-subtitle">
-                <span class="subtitle-line">Capture insights into your repository traffic</span>
-                <span class="subtitle-accent">Powered by real-time GitHub data</span>
-            </p>
-        </div>
-        <div class="hero-stats">
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 3v18h18"/>
-                        <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
-                    </svg>
-                </div>
-                <div class="stat-content">
-                    <div class="stat-value" id="total-repos">-</div>
-                    <div class="stat-label">Repositories</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-                        <line x1="12" y1="22.08" x2="12" y2="12"/>
-                    </svg>
-                </div>
-                <div class="stat-content">
-                    <div class="stat-value" id="total-clones">-</div>
-                    <div class="stat-label">Total Clones</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                </div>
-                <div class="stat-content">
-                    <div class="stat-value" id="total-uniques">-</div>
-                    <div class="stat-label">Unique Cloners</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                </div>
-                <div class="stat-content">
-                    <div class="stat-value" id="total-views">-</div>
-                    <div class="stat-label">Total Views</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                    </svg>
-                </div>
-                <div class="stat-content">
-                    <div class="stat-value" id="total-unique-views">-</div>
-                    <div class="stat-label">Unique Visitors</div>
-                </div>
+            <div class="actions">
+                <span id="sync-status" hidden></span>
+                <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#moon"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#sun"/></svg></button>
+                <button id="manage-repos-button" class="btn" aria-label="Manage repositories" title="Manage repositories" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#manage"/></svg><span>Manage repos</span></button>
+                <button id="sync-button" class="btn primary" aria-label="Sync data" title="Sync data" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#sync"/></svg><span>Sync data</span></button>
             </div>
         </div>
     </header>
 
-    <main class="container">
-        <div id="staleness-banner" class="staleness-banner" style="display: none;">
-            <div class="staleness-banner-content">
-                <i class="fas fa-exclamation-triangle"></i>
+    <main class="wrap">
+        <div id="loading" class="notice" role="status"><span class="spinner"></span> Loading repository data…</div>
+        <div id="dashboard" hidden>
+            <aside id="staleness-banner" hidden role="status">
                 <span id="staleness-message"></span>
-            </div>
-            <button id="banner-sync-btn" class="btn btn-primary btn-sm">
-                <i class="fas fa-sync-alt"></i>
-                <span>Sync Now</span>
-            </button>
-        </div>
-
-        <div class="controls">
-            <div class="view-toggle">
-                <button id="card-view-btn" class="view-btn active">
-                    <i class="fas fa-th-large"></i>
-                    <span>Cards</span>
-                </button>
-                <button id="chart-view-btn" class="view-btn">
-                    <i class="fas fa-chart-line"></i>
-                    <span>Charts</span>
-                </button>
-            </div>
-            <div class="search-container">
-                <i class="fas fa-search"></i>
-                <input type="text" id="search-input" placeholder="Search repositories..." />
-            </div>
-            <div class="sort-container">
-                <select id="sort-select">
-                    <option value="name">Sort by Name</option>
-                    <option value="clones-desc">Most Clones</option>
-                    <option value="clones-asc">Least Clones</option>
-                    <option value="uniques-desc">Most Unique Clones</option>
-                    <option value="uniques-asc">Least Unique Clones</option>
-                    <option value="views-desc">Most Views</option>
-                    <option value="views-asc">Least Views</option>
-                    <option value="unique-views-desc">Most Unique Views</option>
-                    <option value="unique-views-asc">Least Unique Views</option>
-                    <option value="stars-desc">Most Stars</option>
-                    <option value="forks-desc">Most Forks</option>
-                </select>
-            </div>
-            <button id="sync-button" class="btn btn-primary sync-btn">
-                <i class="fas fa-sync-alt"></i>
-                <span>Sync Data</span>
-            </button>
-            <button id="manage-repos-button" class="btn btn-primary manage-repos-btn">
-                <i class="fas fa-cog"></i>
-                <span>Manage Repos</span>
-            </button>
-        </div>
-
-        <div id="chart-controls" class="chart-controls" style="display: none;">
-            <div class="chart-filters">
-                <div class="filter-group">
-                    <label for="time-filter">Time Period:</label>
-                    <select id="time-filter">
-                        <option value="7">Last 7 days</option>
-                        <option value="30" selected>Last 30 days</option>
-                        <option value="90">Last 3 months</option>
-                        <option value="0">All time</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <label for="repo-filter">Repository:</label>
-                    <select id="repo-filter">
-                        <option value="">All repositories</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <button id="refresh-chart-btn" class="btn btn-primary btn-sm refresh-chart-btn">
-                        <i class="fas fa-sync-alt"></i>
-                        Refresh Chart
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div id="loading" class="loading-container">
-            <div class="loading-spinner"></div>
-            <p>Loading repository data...</p>
-        </div>
-
-        <div id="chart-container" class="chart-container" style="display: none;">
-            <div id="chart-loading" class="chart-loading" style="display: none;">
-                <div class="loading-spinner"></div>
-                <p>Loading chart data...</p>
-            </div>
-            <div id="charts-wrapper" class="charts-wrapper"></div>
-        </div>
-
-        <div id="repos-container" class="repos-grid"></div>
-    </main>
-
-    <div id="toast-container" class="toast-container"></div>
-
-    <!-- Repository Management Modal -->
-    <div id="repo-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Manage Tracked Repositories</h2>
-                <button class="modal-close" id="modal-close">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="add-repo-section">
-                    <h3>Add New Repository</h3>
-                    <div class="add-repo-form">
-                        <div class="form-group">
-                            <input type="text" id="new-repo-input" placeholder="Enter repository name (e.g., my-repo)" />
-                        </div>
-                        <div class="form-group owner-type-group" id="owner-type-group" style="display: none;">
-                            <label for="owner-type-select">Owner Type:</label>
-                            <select id="owner-type-select">
-                                <option value="user">Personal Repository</option>
-                                <option value="org">Organization Repository</option>
-                            </select>
-                        </div>
-                        <button id="add-repo-btn" class="btn btn-primary add-btn">
-                            <i class="fas fa-plus"></i>
-                            Add Repository
-                        </button>
-                    </div>
-                </div>
-                <div class="tracked-repos-section">
-                    <h3>Currently Tracked Repositories</h3>
-                    <div id="tracked-repos-list" class="tracked-repos-list">
-                        <div class="loading-repos">
-                            <i class="fas fa-spinner fa-spin"></i>
-                            Loading tracked repositories...
+                <button id="banner-sync-btn">Sync now</button>
+            </aside>
+            <section aria-labelledby="overview">
+                <div class="section-head">
+                    <h1 id="overview">Traffic overview</h1>
+                    <div class="period">
+                        <span class="date"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#calendar"/></svg><span id="date-range"></span></span>
+                        <div class="segmented" id="time-filter" role="group" aria-label="Time period">
+                            <button data-days="7" aria-label="7 days">7D</button>
+                            <button data-days="30" aria-label="30 days" aria-pressed="true">30D</button>
+                            <button data-days="90" aria-label="90 days">90D</button>
+                            <button data-days="0">All time</button>
                         </div>
                     </div>
                 </div>
-                <div class="backup-section">
-                    <h3>Backup & Restore</h3>
-                    <div class="backup-controls">
-                        <button id="export-btn" class="btn btn-primary backup-btn export-btn">
-                            <i class="fas fa-download"></i>
-                            Export Data
-                        </button>
-                        <div class="import-section">
-                            <input type="file" id="import-file" accept=".json" style="display: none;">
-                            <button id="import-btn" class="btn btn-success backup-btn import-btn">
-                                <i class="fas fa-upload"></i>
-                                Import Data
-                            </button>
-                            <div class="import-options">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="replace-existing">
-                                    <span class="checkmark"></span>
-                                    Replace existing data
-                                </label>
+                <div class="panel overview">
+                    <div class="metrics" role="group" aria-label="Metric to chart"></div>
+                    <div class="graph">
+                        <div class="graph-head">
+                            <div class="legend">
+                                <span><i></i><span id="metric-name"></span></span>
+                                <button id="compare" aria-pressed="true" title="Toggle previous period"><i></i><span></span></button>
+                            </div>
+                            <div class="segmented" id="chart-style" role="group" aria-label="Chart style">
+                                <button data-style="line" title="Line chart" aria-label="Line chart" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#line"/></svg></button>
+                                <button data-style="bars" title="Bar chart" aria-label="Bar chart"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#bars"/></svg></button>
                             </div>
                         </div>
+                        <div id="overview-plot" class="plot"></div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
+            </section>
 
-    <!-- Traffic Sources Modal (Referrers & Popular Paths) -->
-    <div id="sources-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="sources-modal-title">Traffic Insights</h2>
-                <button class="modal-close" id="sources-modal-close">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="modal-body" id="sources-modal-body">
-                <div class="loading-repos">
-                    <i class="fas fa-spinner fa-spin"></i>
-                    Loading traffic insights...
+            <section aria-labelledby="repos-title">
+                <div class="section-head repo-head">
+                    <h2 id="repos-title">Repositories <span id="total-repos"></span></h2>
+                    <div class="filters">
+                        <label class="search"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#search"/></svg><input type="search" id="search-input" aria-label="Search repositories" placeholder="Search repositories"><kbd>/</kbd></label>
+                        <select id="sort-select" aria-label="Sort repositories"></select>
+                        <div class="segmented" id="views" role="group" aria-label="Repository view">
+                            <button id="list-view-btn" data-view="list" aria-label="List" title="List" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#list"/></svg></button>
+                            <button id="chart-view-btn" data-view="charts" aria-label="Charts" title="Charts"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#line"/></svg></button>
+                        </div>
+                    </div>
                 </div>
+                <div id="repos-container"></div>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="repo-modal" aria-labelledby="manage-title">
+        <div class="modal-header">
+            <h2 id="manage-title">Manage repositories</h2>
+            <button aria-label="Close" class="close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#close"/></svg></button>
+        </div>
+        <div class="modal-body">
+            <h3>Add repository</h3>
+            <div class="add-repo-form">
+                <input type="text" id="new-repo-input" aria-label="Repository name" placeholder="Repository name" autofocus>
+                <select id="owner-type-select" aria-label="Owner type" hidden>
+                    <option value="user">Personal</option>
+                    <option value="org">Organization</option>
+                </select>
+                <button id="add-repo-btn" class="btn primary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#plus"/></svg> Add</button>
+            </div>
+            <h3>Tracked repositories</h3>
+            <div id="tracked-repos-list"></div>
+            <h3>Backup &amp; restore</h3>
+            <div class="backup">
+                <button id="export-btn" class="btn"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#download"/></svg> Export</button>
+                <input type="file" id="import-file" accept=".json" hidden>
+                <button id="import-btn" class="btn"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#download"/></svg> Import</button>
+                <label><input type="checkbox" id="replace-existing"> Replace existing data</label>
             </div>
         </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="script.js"></script>
+    </dialog>
+    <dialog id="sources-modal" aria-labelledby="sources-modal-title">
+        <div class="modal-header">
+            <h2 id="sources-modal-title">Traffic insights</h2>
+            <button aria-label="Close" class="close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="icons.svg#close"/></svg></button>
+        </div>
+        <div class="modal-body" id="sources-modal-body"></div>
+    </dialog>
+    <div id="toast-container" role="status"></div>
 </body>
 </html>
