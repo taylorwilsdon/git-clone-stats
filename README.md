@@ -16,7 +16,7 @@ The tool fetches clone data, view/traffic statistics, stars, forks, top referrer
 
 
 <div align="center">
-<video width=832 src="https://github.com/user-attachments/assets/c8704ac1-fd99-4bb7-8763-421eebc7c487"></video>
+<video width=832 src="https://github.com/user-attachments/assets/7204acc1-0c8f-478a-9017-32291a7e6490"></video>
 </div>
 
 ---
