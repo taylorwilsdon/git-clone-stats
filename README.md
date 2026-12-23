@@ -333,20 +333,40 @@ git-clone-stats server --no-sync
 
 ### User Interface
 
-Open `http://localhost:8000` to see traffic for all tracked repositories. The dashboard loads its charts, icons and font locally and requires no build step.
+Navigate to `http://localhost:8000` in your web browser to access the user interface. The dashboard provides two viewing modes:
 
-#### Traffic overview
+<div align="center">
+<img width="70%" height="70%" alt="image" src="https://github.com/user-attachments/assets/f16b879d-f629-49a0-9fec-c17e827156b2" />
+</div>
 
-Choose **7D**, **30D** (default), **90D** or **All time**. Select a metric to plot it as a line or bars. For fixed periods, the dashed line compares the previous period. Select its label to hide or show it. Hover, tap or use the left and right arrow keys on a focused chart to inspect a date.
+#### Card View (Default)
+Displays a card for each repository with:
+- Repository name, star count, and fork count
+- All-time clones, unique cloners, total views, and unique visitors
+- Collection date range (first collected / last sync with staleness & error indicators)
+- Embeddable SVG badge preview and one-click Markdown copy (personal & org URL aware)
+- **Insights** button opening a modal with captured 14-day snapshots of **Top Referrers** and **Popular Paths**
 
-Totals reflect the records collected for that period. Unique counts are sums of daily counts per repository, so the same person can appear more than once. Check reporting coverage in the chart tooltip when comparing periods. All-time charts spanning more than 180 days group traffic by month.
+#### Chart View
+Interactive time-series visualization showing:
+- **Line charts** for each repository displaying traffic trends over time
+- **Four metrics**: Total clones, unique clones, total views, and unique views aligned by date
+- **Time period filters**: View data for the last 7 days, 30 days, 3 months, or all time (`days=0`)
+- **Repository filtering**: Focus on specific repositories or view all
+- **Responsive design**: Charts adapt to screen size and update live with dark/light theme toggles
+- **Interactive tooltips**: Hover over data points for detailed daily statistics
 
-#### Repositories
+<div align="center">
+<img width="70%" height="70%" alt="image" src="https://github.com/user-attachments/assets/4d6248ee-292b-41a6-b79d-179c53c8baf7"  />
+</div>
 
-- Press `/` to search. Search filters the list and per-repository charts while the overview stays global.
-- Select a column heading to sort, or use the sort menu on small screens. Switch to chart view to see all four traffic metrics for each repository.
-- Expand a row to check collection dates, copy the all-time clone badge as Markdown, or open **Traffic insights** for the latest 14-day snapshots of referrers and popular paths.
-- Use **Manage repos** to change tracking or export and restore JSON backups. **Sync data** fetches fresh statistics from GitHub. The dashboard flags sync errors and repositories that have gone more than seven days without a sync.
+#### Additional Features
+- **Staleness & sync error banner** warning if any repo hasn't synced in over 7 days or hit an error
+- **Dark/Light theme toggle** in the top-right corner
+- **Search and sorting** (by name, clones, uniques, views, stars, or forks)
+- **Repository management** modal for adding/removing tracked repositories
+- **Data export/import** functionality for full JSON backup and restore (preserving `owner_type`, forks, referrers, and popular paths)
+- **"Sync Data"** button triggering an on-demand GitHub pull
 
 ### API Endpoints
 
